@@ -1,0 +1,63 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function userExists(uid) { return exists(/databases/$(database)/documents/users/$(uid)); }
+    function isAdmin() {
+      return signedIn() && userExists(request.auth.uid)
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'active';
+    }
+    function isActive() {
+      return signedIn() && userExists(request.auth.uid)
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'active';
+    }
+    match /users/{uid} {
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role == 'pegawai'
+        && request.resource.data.status == 'pending';
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow update: if isAdmin() || (signedIn() && request.auth.uid == uid && isActive()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'formUrl','formEntries','formUpdatedAt','spreadsheetId','sheetName','sheetEndpoint','sheetUpdatedAt'
+        ])
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.status == resource.data.status);
+      allow delete: if isAdmin();
+      match /submissionLogs/{logId} {
+        allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+        allow create: if isActive() && request.auth.uid == uid
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.email == request.auth.token.email
+          && request.resource.data.status == 'confirmed'
+          && request.resource.data.formId is string
+          && request.resource.data.date is string;
+        allow update, delete: if false;
+      }
+    }
+    // Direktori hanya berisi nama tampilan, foto profil, dan status anggota.
+    // Hanya admin aktif yang dapat membaca direktori seluruh pegawai.
+    // Setiap pegawai tetap hanya dapat membuat/memperbarui profil miliknya sendiri.
+    match /employeeDirectory/{uid} {
+      allow read: if isAdmin();
+      allow create: if isActive() && request.auth.uid == uid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'active'
+        && request.resource.data.keys().hasOnly(['uid','displayName','photoURL','status','joinedAt']);
+      allow update: if isActive() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName','photoURL','joinedAt'])
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.status == resource.data.status;
+      allow delete: if isAdmin();
+    }
+    match /journals/{journalId} {
+      allow create: if isActive() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email;
+      allow read: if isAdmin() || (isActive() && resource.data.uid == request.auth.uid);
+      allow update, delete: if isAdmin() || (isActive() && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid);
+    }
+  }
+}

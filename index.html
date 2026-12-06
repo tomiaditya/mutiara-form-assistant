@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Mutiara Form Assistant v0.9.9</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div class="brand">MUTIARA <span>FORM ASSISTANT v0.9.9</span></div>
+  <div class="account-chip"><div id="headerAvatar" class="avatar avatar-sm">M</div><div id="account" class="muted">Belum login</div></div>
+</header>
+<main>
+  <section id="login" class="card center">
+    <h1>Jurnal Pegawai Sekolah Mutiara</h1>
+    <p>Masuk menggunakan akun Google pribadi yang telah didaftarkan.</p>
+    <button id="loginBtn" class="primary">Masuk dengan Google</button>
+    <p id="loginMsg" class="muted"></p>
+  </section>
+
+  <section id="app" class="hidden">
+    <div class="welcome">
+      <div><h1 id="hello">Dashboard</h1><p id="roleMsg" class="muted"></p></div>
+      <button id="logoutBtn" class="outline">Keluar</button>
+    </div>
+
+    <div id="pending" class="card hidden">
+      <h2>Akun menunggu persetujuan</h2>
+      <p>Login berhasil, tetapi admin Sekolah Mutiara perlu mengaktifkan akun Anda sebelum menggunakan aplikasi.</p>
+    </div>
+
+    <div id="workspace" class="workspace-layout hidden">
+      <aside class="sidebar">
+        <div class="sidebar-heading">MENU UTAMA</div>
+        <button class="side-link active" data-target="journalPanel"><span>▤</span> Jurnal Saya</button>
+        <button class="side-link" data-target="sheetPanel"><span>▧</span> Spreadsheet</button>
+        <button class="side-link" data-target="formPanel"><span>▣</span> Google Form</button>
+        <div id="directoryNavWrap" class="hidden"><button class="side-link" data-target="directoryPanel"><span>♧</span> Pegawai Bergabung</button></div>
+        <button class="side-link" data-target="guidePanel"><span>ⓘ</span> Panduan Pegawai</button>
+        <div id="adminNavWrap" class="hidden">
+          <div class="sidebar-heading admin-heading">ADMINISTRATOR</div>
+          <button class="side-link" data-target="adminPanel"><span>♙</span> Persetujuan Pegawai <b id="pendingBadge" class="nav-badge hidden">0</b></button>
+        </div>
+        <div class="sidebar-foot">Sekolah Mutiara<br><small>Jurnal Pegawai</small></div>
+      </aside>
+
+      <div class="content-area">
+        <section id="journalPanel" class="content-panel card">
+          <div class="panel-title"><div><h2>Jurnal Saya</h2><p class="muted">Ambil data jurnal, perbarui data terbaru, lalu buka Google Form untuk mengirim secara manual.</p></div></div>
+          <div class="row journal-toolbar">
+            <p id="dataMsg" class="muted">Belum ada data yang dimuat.</p>
+            <div class="toolbar-actions"><button id="fetchSheet" class="primary">Ambil Data</button><button id="reloadSheet" class="outline">Refresh Data</button></div>
+          </div>
+          <div class="row filter-row"><div><label for="filterDate">Filter tanggal</label><select id="filterDate"><option value="">Semua tanggal</option></select></div></div>
+          <div class="tablewrap"><table><thead><tr><th>Tanggal</th><th>Ringkasan kegiatan</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="sheetRows"><tr><td colspan="4">Belum ada data. Klik Ambil Data.</td></tr></tbody></table></div>
+          <p class="muted duplicate-note">Tanggal yang sudah dikonfirmasi terkirim akan dikunci agar tidak terkirim dua kali melalui aplikasi ini. Setelah mengirim di Google Form, kembali ke sini dan konfirmasi statusnya.</p>
+        </section>
+
+        <section id="sheetPanel" class="content-panel card hidden">
+          <h2>Hubungkan Spreadsheet Saya</h2>
+          <p class="muted">Masukkan ID spreadsheet dan URL Web App Apps Script. Format sheet harus memiliki kolom Tanggal, Waktu 1–9, dan Uraian Pekerjaan 1–9.</p>
+          <label for="spreadsheetId">Google Spreadsheet ID</label><input id="spreadsheetId" placeholder="ID dari URL Google Sheets">
+          <label for="sheetName">Nama tab (sheet)</label><input id="sheetName" value="Database Jurnal">
+          <label for="sheetEndpoint">URL Apps Script Web App</label><input id="sheetEndpoint" placeholder="https://script.google.com/macros/s/.../exec">
+          <p class="muted">Pegawai harus memiliki akses Viewer ke Spreadsheet. Spreadsheet tidak diubah oleh aplikasi.</p>
+          <button id="saveSheetConfig" class="primary">Simpan Koneksi Spreadsheet</button> <span id="sheetMsg" class="muted"></span>
+        </section>
+
+        <section id="formPanel" class="content-panel card hidden">
+          <h2>Pengaturan Google Form Saya</h2>
+          <label for="formUrl">URL atau ID Google Form</label><input id="formUrl" placeholder="https://docs.google.com/forms/d/e/.../viewform atau ID Form">
+          <details><summary>Pengaturan lanjutan: ID pertanyaan (entry ID)</summary><p class="muted">Setiap Google Form dapat memiliki entry ID berbeda. Pastikan pemetaan sesuai dengan form Anda.</p><textarea id="entriesJson" rows="8" spellcheck="false"></textarea></details>
+          <button id="saveFormConfig" class="primary">Simpan Pengaturan Google Form</button> <span id="formConfigMsg" class="muted"></span>
+        </section>
+
+        <section id="directoryPanel" class="content-panel card hidden">
+          <div class="panel-title"><div><h2>Pegawai Bergabung</h2><p class="muted">Daftar anggota Sekolah Mutiara yang sudah aktif menggunakan aplikasi.</p></div><button id="refreshDirectory" class="outline smallbtn">Refresh daftar</button></div>
+          <div class="directory-summary"><div><strong id="directoryCount">0</strong><span>Pegawai aktif</span></div><p class="muted">Foto profil mengikuti foto akun Google. Jika tidak tersedia, aplikasi menampilkan avatar inisial.</p></div>
+          <div id="directoryList" class="directory-grid"><p class="muted">Memuat daftar pegawai…</p></div>
+        </section>
+
+        <section id="guidePanel" class="content-panel card hidden">
+          <h2>Panduan Pegawai</h2><p class="muted">Panduan menghubungkan Spreadsheet, membuat Apps Script, dan menggunakan jurnal manual.</p>
+          <div class="guide-callout"><strong>Yang perlu disiapkan</strong><p>Akun Google pegawai, Google Spreadsheet jurnal, dan Google Form milik pegawai. Aplikasi tidak mengubah isi Spreadsheet.</p></div>
+          <details class="guide-step" open><summary>1. Membuat Apps Script untuk membaca Spreadsheet</summary>
+            <ol><li>Login ke akun Google yang memiliki akses minimal Viewer ke Spreadsheet jurnal.</li><li>Buka <a href="https://script.google.com/" target="_blank" rel="noopener">script.google.com</a>, lalu pilih <b>New project</b>.</li><li>Beri nama project, misalnya <b>Mutiara Form Assistant</b>.</li><li>Buka file <b>Code.gs</b>, hapus kode bawaan, lalu tempel kode standar yang disediakan admin Sekolah Mutiara. Semua pegawai harus memakai kode yang sama persis.</li><li>Klik <b>Save</b>.</li></ol>
+            <div class="guide-note"><b>Penting:</b> Apps Script ini hanya membaca Spreadsheet. Jangan menambahkan fungsi pengiriman otomatis. Pastikan akun yang membuat deployment memiliki akses ke Spreadsheet.</div>
+          </details>
+          <details class="guide-step"><summary>2. Deploy Apps Script sebagai Web App</summary>
+            <ol><li>Klik <b>Deploy → New deployment</b>.</li><li>Pilih ikon roda gigi dan pilih <b>Web app</b>.</li><li><b>Execute as:</b> Me (akun yang membuat script).</li><li><b>Who has access:</b> Anyone with Google account, jika diizinkan oleh kebijakan akun.</li><li>Klik <b>Deploy</b> dan setujui izin Google jika diminta.</li><li>Salin URL Web App yang berakhir dengan <code>/exec</code>. Jangan gunakan URL editor Apps Script.</li></ol>
+            <div class="guide-note"><b>Jika akses ditolak:</b> pastikan akun pembuat Apps Script memiliki akses Viewer atau Editor ke Spreadsheet sumber. Untuk akun Google Workspace, admin domain mungkin membatasi pilihan akses Web App.</div>
+          </details>
+          <details class="guide-step"><summary>3. Hubungkan ke Mutiara Form Assistant</summary>
+            <ol><li>Buka menu <b>Spreadsheet</b> di sidebar.</li><li>Tempel URL atau ID Google Spreadsheet.</li><li>Isi nama tab, biasanya <b>Database Jurnal</b>.</li><li>Tempel URL Apps Script Web App berakhiran <code>/exec</code>.</li><li>Klik <b>Simpan Koneksi Spreadsheet</b>, lalu buka Jurnal Saya dan klik <b>Ambil Data</b>.</li></ol>
+          </details>
+          <details class="guide-step"><summary>4. Hubungkan Google Form</summary>
+            <ol><li>Buka menu <b>Google Form</b>.</li><li>Tempel URL Google Form (link panjang) atau ID Form.</li><li>Pastikan entry ID pertanyaan sesuai dengan Form milik pegawai. Bila belum memiliki mapping, hubungi admin.</li><li>Klik <b>Simpan Pengaturan Google Form</b>.</li></ol>
+          </details>
+          <details class="guide-step"><summary>5. Mengirim jurnal secara manual</summary>
+            <ol><li>Buka menu <b>Jurnal Saya</b>, lalu klik Ambil Data atau Refresh Data.</li><li>Pada tanggal yang akan dikirim, klik <b>Submit</b>.</li><li>Periksa isian pada Google Form yang terbuka, lalu tekan tombol <b>Kirim</b> di Google Form.</li><li>Setelah halaman konfirmasi Google Form muncul, kembali ke aplikasi dan klik <b>Saya sudah Submit</b>.</li></ol>
+            <div class="guide-note"><b>Anti-duplikasi:</b> tanggal yang sudah dikonfirmasi akan dikunci di aplikasi. Jangan konfirmasi sebelum Google Form menampilkan pesan bahwa respons berhasil dikirim.</div>
+          </details>
+          <div class="guide-footer"><span>Butuh bantuan? Hubungi administrator Mutiara Form Assistant.</span><a href="https://script.google.com/" target="_blank" rel="noopener" class="outline guide-link">Buka Apps Script</a></div>
+        </section>
+
+        <section id="adminPanel" class="content-panel card hidden">
+          <div class="admin-panel-head">
+            <div><h2>Persetujuan Pegawai</h2><p class="muted">Daftar pegawai baru yang membutuhkan aktivasi akun.</p></div>
+            <button id="toggleApprovals" class="outline smallbtn" aria-expanded="false">Tampilkan daftar</button>
+          </div>
+          <div id="approvalContent" class="hidden"><div id="usersList"></div></div>
+        </section>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
